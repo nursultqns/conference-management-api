@@ -1,11 +1,40 @@
-
+import os
+from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
-from database import engine
+from sqlalchemy.engine import URL, make_url
+
+load_dotenv()
+
+query_url = os.getenv("QUERIES_DATABASE_URL")
+
+if query_url:
+    if query_url == os.getenv("DATABASE_URL"):
+        raise RuntimeError(
+            "Part 2 must not use the main application database"
+        )
+
+    db_url = make_url(query_url)
+
+    if db_url.drivername in ("postgres", "postgresql"):
+        db_url = db_url.set(
+            drivername="postgresql+psycopg"
+        )
+
+else:
+    db_url = URL.create(
+        drivername="postgresql+psycopg",
+        username="postgres",
+        password=os.environ["DB_PASSWORD"],
+        host="localhost",
+        port=5432,
+        database="conference_management_test"
+    )
 
 test_engine = create_engine(
-    engine.url.set(database="conference_management_test")
+    db_url,
+    pool_pre_ping=True,
+    connect_args={"connect_timeout": 10}
 )
-
 
 def task_3_1():
     print("\n- TASK 3.1: -")
